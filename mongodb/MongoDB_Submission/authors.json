@@ -1,0 +1,50 @@
+[
+  {
+    "author_id": 1,
+    "first_name": "Sara",
+    "last_name": "Ahmed",
+    "country": "Pakistan"
+  },
+  {
+    "author_id": 2,
+    "first_name": "Omar",
+    "last_name": "Raza",
+    "country": "Pakistan"
+  },
+  {
+    "author_id": 3,
+    "first_name": "Hina",
+    "last_name": "Qureshi",
+    "country": "Pakistan"
+  },
+  {
+    "author_id": 4,
+    "first_name": "Daniel",
+    "last_name": "Brooks",
+    "country": "United Kingdom"
+  },
+  {
+    "author_id": 5,
+    "first_name": "Emily",
+    "last_name": "Carter",
+    "country": "United States"
+  },
+  {
+    "author_id": 6,
+    "first_name": "Bilal",
+    "last_name": "Siddiqui",
+    "country": "Pakistan"
+  },
+  {
+    "author_id": 7,
+    "first_name": "Laura",
+    "last_name": "Bennett",
+    "country": "United Kingdom"
+  },
+  {
+    "author_id": 8,
+    "first_name": "Kamran",
+    "last_name": "Javed",
+    "country": "Pakistan"
+  }
+]

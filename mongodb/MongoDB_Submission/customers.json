@@ -1,0 +1,82 @@
+[
+  {
+    "customer_id": 1,
+    "first_name": "Ayesha",
+    "last_name": "Khan",
+    "email": "ayesha.khan@example.com",
+    "phone": "0300-1000001",
+    "registration_date": {
+      "$date": "2026-01-10T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 2,
+    "first_name": "Ali",
+    "last_name": "Ahmed",
+    "email": "ali.ahmed@example.com",
+    "phone": "0301-1000002",
+    "registration_date": {
+      "$date": "2026-02-14T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 3,
+    "first_name": "Sara",
+    "last_name": "Malik",
+    "email": "sara.malik@example.com",
+    "phone": "0302-1000003",
+    "registration_date": {
+      "$date": "2026-03-05T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 4,
+    "first_name": "Usman",
+    "last_name": "Tariq",
+    "email": "usman.tariq@example.com",
+    "phone": "0303-1000004",
+    "registration_date": {
+      "$date": "2026-04-22T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 5,
+    "first_name": "Fatima",
+    "last_name": "Noor",
+    "email": "fatima.noor@example.com",
+    "phone": null,
+    "registration_date": {
+      "$date": "2026-05-30T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 6,
+    "first_name": "Hamza",
+    "last_name": "Iqbal",
+    "email": "hamza.iqbal@example.com",
+    "phone": "0305-1000006",
+    "registration_date": {
+      "$date": "2026-06-18T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 7,
+    "first_name": "Zainab",
+    "last_name": "Raza",
+    "email": "zainab.raza@example.com",
+    "phone": "0306-1000007",
+    "registration_date": {
+      "$date": "2026-08-01T00:00:00Z"
+    }
+  },
+  {
+    "customer_id": 8,
+    "first_name": "Bilal",
+    "last_name": "Hussain",
+    "email": "bilal.hussain@example.com",
+    "phone": "0307-1000008",
+    "registration_date": {
+      "$date": "2026-11-25T00:00:00Z"
+    }
+  }
+]

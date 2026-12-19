@@ -1,0 +1,263 @@
+SQL> @04_dml.sql
+SQL> -- ============================================================
+SQL> -- Online Bookstore and Order Processing System
+SQL> -- 04_dml.sql : INSERT, UPDATE and DELETE examples (Part VI)
+SQL> -- Run as user BOOKSTORE after 03_sample_data.sql.
+SQL> -- Each step shows the data before and after the change.
+SQL> -- ============================================================
+SQL> SET DEFINE OFF
+SQL> SET PAGESIZE 100 LINESIZE 180 FEEDBACK ON
+SQL> COLUMN title FORMAT A30
+SQL> COLUMN email FORMAT A28
+SQL> COLUMN street_address FORMAT A28
+SQL> COLUMN first_name FORMAT A12
+SQL> COLUMN last_name FORMAT A12
+SQL> COLUMN city FORMAT A12
+SQL> COLUMN tracking_number FORMAT A15
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- INSERT 1: a new customer registers and saves an address
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === INSERT: new customer 9 with a home address ===
+=== INSERT: new customer 9 with a home address ===
+SQL> INSERT INTO customer (customer_id, first_name, last_name, email, phone)
+  2  VALUES (9, 'Maryam', 'Shafiq', 'maryam.shafiq@example.com', '0308-1000009');
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO address (address_id, customer_customer_id, street_address, city, state_province, postal_code, country, address_type)
+  2  VALUES (14, 9, 'House 21, DHA Phase 2', 'Islamabad', 'ICT', '44000', 'Pakistan', 'HOME');
+
+1 row created.
+
+SQL> 
+SQL> SELECT c.customer_id, c.first_name, c.last_name, c.email, a.address_id, a.street_address, a.city
+  2  FROM   customer c JOIN address a ON a.customer_customer_id = c.customer_id
+  3  WHERE  c.customer_id = 9;
+
+CUSTOMER_ID FIRST_NAME   LAST_NAME    EMAIL                        ADDRESS_ID STREET_ADDRESS               CITY
+----------- ------------ ------------ ---------------------------- ---------- ---------------------------- ------------
+          9 Maryam       Shafiq       maryam.shafiq@example.com            14 House 21, DHA Phase 2        Islamabad
+
+1 row selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- INSERT 2: the customer places an order with two books.
+SQL> -- The triggers copy the current price, reduce the stock of the printed
+SQL> -- book and compute the order total automatically.
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === Stock of 'Physics Around Us' before the order ===
+=== Stock of 'Physics Around Us' before the order ===
+SQL> SELECT isbn, title, stock_quantity FROM book WHERE isbn = '9789690000080';
+
+ISBN          TITLE                          STOCK_QUANTITY
+------------- ------------------------------ --------------
+9789690000080 Physics Around Us                          15
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === INSERT: order 1013 with two order items ===
+=== INSERT: order 1013 with two order items ===
+SQL> INSERT INTO orders (order_id, order_date, status, customer_customer_id, address_address_id)
+  2  VALUES (1013, DATE '2026-12-17', 'PENDING', 9, 14);
+
+1 row created.
+
+SQL> 
+SQL> INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1013, '9789690000080', 2);
+
+1 row created.
+
+SQL> INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1013, '9789690000028', 1);
+
+1 row created.
+
+SQL> 
+SQL> SELECT orders_order_id, book_isbn, quantity, unit_price FROM order_item WHERE orders_order_id = 1013;
+
+ORDERS_ORDER_ID BOOK_ISBN       QUANTITY UNIT_PRICE
+--------------- ------------- ---------- ----------
+           1013 9789690000080          2       2100
+           1013 9789690000028          1       1500
+
+2 rows selected.
+
+SQL> SELECT order_id, status, total_amount FROM orders WHERE order_id = 1013;
+
+  ORDER_ID STATUS          TOTAL_AMOUNT
+---------- --------------- ------------
+      1013 PENDING                 5700
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT === Stock of 'Physics Around Us' after the order (reduced by 2) ===
+=== Stock of 'Physics Around Us' after the order (reduced by 2) ===
+SQL> SELECT isbn, title, stock_quantity FROM book WHERE isbn = '9789690000080';
+
+ISBN          TITLE                          STOCK_QUANTITY
+------------- ------------------------------ --------------
+9789690000080 Physics Around Us                          13
+
+1 row selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- UPDATE 1: the customer changes the quantity of one item.
+SQL> -- The order total and the stock follow automatically.
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === UPDATE: quantity of 'Physics Around Us' in order 1013 from 2 to 1 ===
+=== UPDATE: quantity of 'Physics Around Us' in order 1013 from 2 to 1 ===
+SQL> UPDATE order_item SET quantity = 1
+  2  WHERE  orders_order_id = 1013 AND book_isbn = '9789690000080';
+
+1 row updated.
+
+SQL> 
+SQL> SELECT order_id, total_amount FROM orders WHERE order_id = 1013;
+
+  ORDER_ID TOTAL_AMOUNT
+---------- ------------
+      1013         3600
+
+1 row selected.
+
+SQL> SELECT isbn, stock_quantity FROM book WHERE isbn = '9789690000080';
+
+ISBN          STOCK_QUANTITY
+------------- --------------
+9789690000080             14
+
+1 row selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- UPDATE 2: a price rise. Old orders keep the price they were sold at
+SQL> -- because order_item stores unit_price (business rule 14).
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === UPDATE: price of 'The River of Stars' from 1200 to 1250 ===
+=== UPDATE: price of 'The River of Stars' from 1200 to 1250 ===
+SQL> UPDATE book SET price = 1250 WHERE isbn = '9789690000042';
+
+1 row updated.
+
+SQL> 
+SQL> SELECT b.isbn, b.title, b.price AS current_price, oi.orders_order_id, oi.unit_price AS price_paid
+  2  FROM   book b JOIN order_item oi ON oi.book_isbn = b.isbn
+  3  WHERE  b.isbn = '9789690000042'
+  4  ORDER  BY oi.orders_order_id;
+
+ISBN          TITLE                          CURRENT_PRICE ORDERS_ORDER_ID PRICE_PAID
+------------- ------------------------------ ------------- --------------- ----------
+9789690000042 The River of Stars                      1250            1001       1200
+9789690000042 The River of Stars                      1250            1007       1200
+9789690000042 The River of Stars                      1250            1011       1200
+
+3 rows selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- UPDATE 3: order 1010 is shipped. The order status and the delivery
+SQL> -- record are updated together in one transaction.
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === UPDATE: order 1010 is shipped ===
+=== UPDATE: order 1010 is shipped ===
+SQL> UPDATE orders   SET status = 'SHIPPED' WHERE order_id = 1010;
+
+1 row updated.
+
+SQL> UPDATE delivery SET delivery_status = 'SHIPPED', tracking_number = 'CLE-300010',
+  2  			 shipped_date = DATE '2026-12-16'
+  3  WHERE  orders_order_id = 1010;
+
+1 row updated.
+
+SQL> 
+SQL> SELECT o.order_id, o.status, d.delivery_status, d.tracking_number, d.shipped_date
+  2  FROM   orders o JOIN delivery d ON d.orders_order_id = o.order_id
+  3  WHERE  o.order_id = 1010;
+
+  ORDER_ID STATUS          DELIVERY_STATUS TRACKING_NUMBER SHIPPED_D
+---------- --------------- --------------- --------------- ---------
+      1010 SHIPPED         SHIPPED         CLE-300010      16-DEC-26
+
+1 row selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- DELETE 1: one item is removed from order 1013.
+SQL> -- The total is recalculated by the trigger.
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === DELETE: remove 'SQL for Beginners' from order 1013 ===
+=== DELETE: remove 'SQL for Beginners' from order 1013 ===
+SQL> DELETE FROM order_item WHERE orders_order_id = 1013 AND book_isbn = '9789690000028';
+
+1 row deleted.
+
+SQL> SELECT order_id, total_amount FROM orders WHERE order_id = 1013;
+
+  ORDER_ID TOTAL_AMOUNT
+---------- ------------
+      1013         2100
+
+1 row selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- DELETE 2: the customer cancels and the whole order is deleted.
+SQL> -- ON DELETE CASCADE removes its remaining items and the stock is returned.
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === DELETE: order 1013 (its items are removed by ON DELETE CASCADE) ===
+=== DELETE: order 1013 (its items are removed by ON DELETE CASCADE) ===
+SQL> DELETE FROM orders WHERE order_id = 1013;
+
+1 row deleted.
+
+SQL> SELECT COUNT(*) AS items_left_for_1013 FROM order_item WHERE orders_order_id = 1013;
+
+ITEMS_LEFT_FOR_1013
+-------------------
+                  0
+
+1 row selected.
+
+SQL> SELECT isbn, stock_quantity FROM book WHERE isbn = '9789690000080';
+
+ISBN          STOCK_QUANTITY
+------------- --------------
+9789690000080             15
+
+1 row selected.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- DELETE 3: the customer closes the account. The address goes first,
+SQL> -- because the foreign key would block deleting a customer who still has one.
+SQL> -- ------------------------------------------------------------
+SQL> PROMPT === DELETE: customer 9 and the address ===
+=== DELETE: customer 9 and the address ===
+SQL> DELETE FROM address  WHERE address_id = 14;
+
+1 row deleted.
+
+SQL> DELETE FROM customer WHERE customer_id = 9;
+
+1 row deleted.
+
+SQL> SELECT COUNT(*) AS customer_9_rows FROM customer WHERE customer_id = 9;
+
+CUSTOMER_9_ROWS
+---------------
+              0
+
+1 row selected.
+
+SQL> 
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> SPOOL OFF

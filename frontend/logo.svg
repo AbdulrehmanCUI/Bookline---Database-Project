@@ -1,0 +1,11 @@
+<svg width="520" height="120" viewBox="0 0 520 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Bookline</title>
+  <desc id="desc">Bookline wordmark with a simple open-book icon.</desc>
+  <rect x="8" y="12" width="96" height="96" rx="22" fill="#9B3F4A"/>
+  <path d="M25 38C38 34 49 37 56 44V87C47 79 36 77 25 81V38Z" fill="#FFFDF9"/>
+  <path d="M87 38C74 34 63 37 56 44V87C65 79 76 77 87 81V38Z" fill="#F0D28A"/>
+  <path d="M56 44V87" stroke="#253044" stroke-width="3" stroke-linecap="round"/>
+  <path d="M31 48C39 46 47 49 52 54M31 58C39 56 47 59 52 64M61 54C66 49 74 46 81 48M61 64C66 59 74 56 81 58" stroke="#253044" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+  <text x="132" y="78" fill="#FFFDF9" font-family="Georgia, 'Times New Roman', serif" font-size="58" font-weight="700" letter-spacing="-1.5">Bookline</text>
+  <circle cx="452" cy="76" r="4" fill="#C49A45"/>
+</svg>

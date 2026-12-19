@@ -1,0 +1,375 @@
+[
+  {
+    "order_id": 1001,
+    "order_date": {
+      "$date": "2026-07-05T00:00:00Z"
+    },
+    "status": "DELIVERED",
+    "customer_id": 1,
+    "items": [
+      {
+        "isbn": "9789690000011",
+        "quantity": 1,
+        "unit_price": 2200,
+        "title": "Database Systems Made Simple"
+      },
+      {
+        "isbn": "9789690000042",
+        "quantity": 2,
+        "unit_price": 1200,
+        "title": "The River of Stars"
+      }
+    ],
+    "total_amount": 4600,
+    "payment": {
+      "method": "CARD",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-07-05T00:00:00Z"
+      }
+    },
+    "customer_name": "Ayesha Khan"
+  },
+  {
+    "order_id": 1002,
+    "order_date": {
+      "$date": "2026-07-18T00:00:00Z"
+    },
+    "status": "DELIVERED",
+    "customer_id": 2,
+    "items": [
+      {
+        "isbn": "9789690000059",
+        "quantity": 1,
+        "unit_price": 950,
+        "title": "Whispers of the Valley"
+      },
+      {
+        "isbn": "9789690000097",
+        "quantity": 2,
+        "unit_price": 650,
+        "title": "Little Explorers"
+      }
+    ],
+    "total_amount": 2250,
+    "payment": {
+      "method": "CASH_ON_DELIVERY",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-07-22T00:00:00Z"
+      }
+    },
+    "customer_name": "Ali Ahmed"
+  },
+  {
+    "order_id": 1003,
+    "order_date": {
+      "$date": "2026-08-02T00:00:00Z"
+    },
+    "status": "DELIVERED",
+    "customer_id": 3,
+    "items": [
+      {
+        "isbn": "9789690000066",
+        "quantity": 1,
+        "unit_price": 2800,
+        "title": "Empires of the Silk Road"
+      },
+      {
+        "isbn": "9789690000028",
+        "quantity": 1,
+        "unit_price": 1500,
+        "title": "SQL for Beginners"
+      }
+    ],
+    "total_amount": 4300,
+    "payment": {
+      "method": "BANK_TRANSFER",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-08-03T00:00:00Z"
+      }
+    },
+    "customer_name": "Sara Malik"
+  },
+  {
+    "order_id": 1004,
+    "order_date": {
+      "$date": "2026-08-21T00:00:00Z"
+    },
+    "status": "DELIVERED",
+    "customer_id": 1,
+    "items": [
+      {
+        "isbn": "9789690000011",
+        "quantity": 1,
+        "unit_price": 2200,
+        "title": "Database Systems Made Simple"
+      },
+      {
+        "isbn": "9789690000035",
+        "quantity": 1,
+        "unit_price": 3200,
+        "title": "Advanced Oracle PL/SQL"
+      }
+    ],
+    "total_amount": 5400,
+    "payment": {
+      "method": "WALLET",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-08-21T00:00:00Z"
+      }
+    },
+    "customer_name": "Ayesha Khan"
+  },
+  {
+    "order_id": 1005,
+    "order_date": {
+      "$date": "2026-09-09T00:00:00Z"
+    },
+    "status": "DELIVERED",
+    "customer_id": 4,
+    "items": [
+      {
+        "isbn": "9789690000080",
+        "quantity": 2,
+        "unit_price": 2100,
+        "title": "Physics Around Us"
+      },
+      {
+        "isbn": "9789690000097",
+        "quantity": 1,
+        "unit_price": 650,
+        "title": "Little Explorers"
+      }
+    ],
+    "total_amount": 4850,
+    "payment": {
+      "method": "CARD",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-09-09T00:00:00Z"
+      }
+    },
+    "customer_name": "Usman Tariq"
+  },
+  {
+    "order_id": 1006,
+    "order_date": {
+      "$date": "2026-09-27T00:00:00Z"
+    },
+    "status": "CANCELLED",
+    "customer_id": 5,
+    "items": [
+      {
+        "isbn": "9789690000103",
+        "quantity": 1,
+        "unit_price": 1700,
+        "title": "Startup Basics"
+      }
+    ],
+    "total_amount": 1700,
+    "payment": {
+      "method": "CARD",
+      "status": "REFUNDED",
+      "date": {
+        "$date": "2026-09-28T00:00:00Z"
+      }
+    },
+    "customer_name": "Fatima Noor"
+  },
+  {
+    "order_id": 1007,
+    "order_date": {
+      "$date": "2026-10-11T00:00:00Z"
+    },
+    "status": "DELIVERED",
+    "customer_id": 2,
+    "items": [
+      {
+        "isbn": "9789690000042",
+        "quantity": 1,
+        "unit_price": 1200,
+        "title": "The River of Stars"
+      },
+      {
+        "isbn": "9789690000059",
+        "quantity": 2,
+        "unit_price": 950,
+        "title": "Whispers of the Valley"
+      },
+      {
+        "isbn": "9789690000110",
+        "quantity": 1,
+        "unit_price": 1100,
+        "title": "Midnight Train to Lahore"
+      }
+    ],
+    "total_amount": 4200,
+    "payment": {
+      "method": "CASH_ON_DELIVERY",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-10-16T00:00:00Z"
+      }
+    },
+    "customer_name": "Ali Ahmed"
+  },
+  {
+    "order_id": 1008,
+    "order_date": {
+      "$date": "2026-10-30T00:00:00Z"
+    },
+    "status": "SHIPPED",
+    "customer_id": 6,
+    "items": [
+      {
+        "isbn": "9789690000073",
+        "quantity": 1,
+        "unit_price": 1800,
+        "title": "A Short History of the Indus"
+      },
+      {
+        "isbn": "9789690000066",
+        "quantity": 1,
+        "unit_price": 2800,
+        "title": "Empires of the Silk Road"
+      }
+    ],
+    "total_amount": 4600,
+    "payment": {
+      "method": "CARD",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-10-30T00:00:00Z"
+      }
+    },
+    "customer_name": "Hamza Iqbal"
+  },
+  {
+    "order_id": 1009,
+    "order_date": {
+      "$date": "2026-11-08T00:00:00Z"
+    },
+    "status": "SHIPPED",
+    "customer_id": 3,
+    "items": [
+      {
+        "isbn": "9789690000011",
+        "quantity": 2,
+        "unit_price": 2400,
+        "title": "Database Systems Made Simple"
+      },
+      {
+        "isbn": "9789690000028",
+        "quantity": 1,
+        "unit_price": 1500,
+        "title": "SQL for Beginners"
+      }
+    ],
+    "total_amount": 6300,
+    "payment": {
+      "method": "WALLET",
+      "status": "PAID",
+      "date": {
+        "$date": "2026-11-08T00:00:00Z"
+      }
+    },
+    "customer_name": "Sara Malik"
+  },
+  {
+    "order_id": 1010,
+    "order_date": {
+      "$date": "2026-11-22T00:00:00Z"
+    },
+    "status": "CONFIRMED",
+    "customer_id": 7,
+    "items": [
+      {
+        "isbn": "9789690000035",
+        "quantity": 1,
+        "unit_price": 3200,
+        "title": "Advanced Oracle PL/SQL"
+      },
+      {
+        "isbn": "9789690000103",
+        "quantity": 1,
+        "unit_price": 1700,
+        "title": "Startup Basics"
+      }
+    ],
+    "total_amount": 4900,
+    "payment": {
+      "method": "BANK_TRANSFER",
+      "status": "PENDING",
+      "date": null
+    },
+    "customer_name": "Zainab Raza"
+  },
+  {
+    "order_id": 1011,
+    "order_date": {
+      "$date": "2026-12-05T00:00:00Z"
+    },
+    "status": "CONFIRMED",
+    "customer_id": 1,
+    "items": [
+      {
+        "isbn": "9789690000080",
+        "quantity": 1,
+        "unit_price": 2100,
+        "title": "Physics Around Us"
+      },
+      {
+        "isbn": "9789690000042",
+        "quantity": 1,
+        "unit_price": 1200,
+        "title": "The River of Stars"
+      },
+      {
+        "isbn": "9789690000110",
+        "quantity": 2,
+        "unit_price": 1100,
+        "title": "Midnight Train to Lahore"
+      }
+    ],
+    "total_amount": 5500,
+    "payment": {
+      "method": "CASH_ON_DELIVERY",
+      "status": "PENDING",
+      "date": null
+    },
+    "customer_name": "Ayesha Khan"
+  },
+  {
+    "order_id": 1012,
+    "order_date": {
+      "$date": "2026-12-15T00:00:00Z"
+    },
+    "status": "PENDING",
+    "customer_id": 4,
+    "items": [
+      {
+        "isbn": "9789690000059",
+        "quantity": 1,
+        "unit_price": 950,
+        "title": "Whispers of the Valley"
+      },
+      {
+        "isbn": "9789690000028",
+        "quantity": 1,
+        "unit_price": 1500,
+        "title": "SQL for Beginners"
+      },
+      {
+        "isbn": "9789690000097",
+        "quantity": 3,
+        "unit_price": 650,
+        "title": "Little Explorers"
+      }
+    ],
+    "total_amount": 4400,
+    "customer_name": "Usman Tariq"
+  }
+]

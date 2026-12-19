@@ -1,0 +1,381 @@
+SQL> @05_constraint_tests.sql
+SQL> -- ============================================================
+SQL> -- Online Bookstore and Order Processing System
+SQL> -- 05_constraint_tests.sql : test cases for constraints and triggers (Parts VI and IX)
+SQL> -- Run as user BOOKSTORE after 04_dml.sql (T29 expects the price change made there).
+SQL> -- Every test prints its ID and the expected result, then runs the statement.
+SQL> -- Invalid statements MUST fail; the Oracle error is the evidence.
+SQL> -- Everything is rolled back at the end, so the sample data is unchanged.
+SQL> -- ============================================================
+SQL> SET DEFINE OFF
+SQL> SET ECHO ON
+SQL> SET PAGESIZE 100 LINESIZE 180 FEEDBACK ON
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> -- ---------- Valid records succeed ----------
+SQL> PROMPT TEST T01 | Valid customer insert | EXPECT: 1 row created
+TEST T01 | Valid customer insert | EXPECT: 1 row created
+SQL> INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (50, 'Test', 'Valid', 'test.valid@example.com');
+
+1 row created.
+
+SQL> 
+SQL> PROMPT TEST T02 | Valid address owned by a publisher (union U) | EXPECT: 1 row created
+TEST T02 | Valid address owned by a publisher (union U) | EXPECT: 1 row created
+SQL> INSERT INTO address (address_id, publisher_publisher_id, street_address, city, country, address_type)
+  2  VALUES (50, 2, 'Plot 7, Jinnah Avenue', 'Islamabad', 'Pakistan', 'OFFICE');
+
+1 row created.
+
+SQL> 
+SQL> -- ---------- Primary key and UNIQUE ----------
+SQL> PROMPT TEST T03 | Duplicate primary key customer_id = 1 | EXPECT: ORA-00001 CUSTOMER_PK
+TEST T03 | Duplicate primary key customer_id = 1 | EXPECT: ORA-00001 CUSTOMER_PK
+SQL> INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (1, 'Copy', 'Customer', 'copy@example.com');
+INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (1, 'Copy', 'Customer', 'copy@example.com')
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BOOKSTORE.CUSTOMER_PK) violated on table BOOKSTORE.CUSTOMER columns (CUSTOMER_ID)
+ORA-03301: (ORA-00001 details) row with column values (CUSTOMER_ID:1) already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/
+
+
+SQL> 
+SQL> PROMPT TEST T04 | Duplicate e-mail (alternate key) | EXPECT: ORA-00001 CUSTOMER_EMAIL_UN
+TEST T04 | Duplicate e-mail (alternate key) | EXPECT: ORA-00001 CUSTOMER_EMAIL_UN
+SQL> INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (51, 'Second', 'Ayesha', 'ayesha.khan@example.com');
+INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (51, 'Second', 'Ayesha', 'ayesha.khan@example.com')
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BOOKSTORE.CUSTOMER_EMAIL_UN) violated on table BOOKSTORE.CUSTOMER columns (EMAIL)
+ORA-03301: (ORA-00001 details) row with column values (EMAIL:'ayesha.khan@example.com') already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/
+
+
+SQL> 
+SQL> PROMPT TEST T05 | Same book twice in one order (composite PK of ORDER_ITEM) | EXPECT: ORA-00001 ORDER_ITEM_PK
+TEST T05 | Same book twice in one order (composite PK of ORDER_ITEM) | EXPECT: ORA-00001 ORDER_ITEM_PK
+SQL> INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1001, '9789690000011', 1);
+INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1001, '9789690000011', 1)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BOOKSTORE.ORDER_ITEM_PK) violated on table BOOKSTORE.ORDER_ITEM columns (ORDERS_ORDER_ID, BOOK_ISBN)
+ORA-03301: (ORA-00001 details) row with column values (ORDERS_ORDER_ID:1001, BOOK_ISBN:'9789690000011') already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/
+
+
+SQL> 
+SQL> PROMPT TEST T06 | Second payment for order 1001 (1:1 relationship) | EXPECT: ORA-00001 PAYMENT_ORDER_UN
+TEST T06 | Second payment for order 1001 (1:1 relationship) | EXPECT: ORA-00001 PAYMENT_ORDER_UN
+SQL> INSERT INTO payment (payment_id, orders_order_id, payment_method, payment_status, amount) VALUES (50, 1001, 'CARD', 'PENDING', 100);
+INSERT INTO payment (payment_id, orders_order_id, payment_method, payment_status, amount) VALUES (50, 1001, 'CARD', 'PENDING', 100)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BOOKSTORE.PAYMENT_ORDER_UN) violated on table BOOKSTORE.PAYMENT columns (ORDERS_ORDER_ID)
+ORA-03301: (ORA-00001 details) row with column values (ORDERS_ORDER_ID:1001) already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/
+
+
+SQL> 
+SQL> PROMPT TEST T07 | Second delivery for order 1001 (1:1 relationship) | EXPECT: ORA-00001 DELIVERY_ORDER_UN
+TEST T07 | Second delivery for order 1001 (1:1 relationship) | EXPECT: ORA-00001 DELIVERY_ORDER_UN
+SQL> INSERT INTO delivery (delivery_id, orders_order_id, delivery_status) VALUES (50, 1001, 'PREPARING');
+INSERT INTO delivery (delivery_id, orders_order_id, delivery_status) VALUES (50, 1001, 'PREPARING')
+*
+ERROR at line 1:
+ORA-00001: unique constraint (BOOKSTORE.DELIVERY_ORDER_UN) violated on table BOOKSTORE.DELIVERY columns (ORDERS_ORDER_ID)
+ORA-03301: (ORA-00001 details) row with column values (ORDERS_ORDER_ID:1001) already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/
+
+
+SQL> 
+SQL> -- ---------- NOT NULL ----------
+SQL> PROMPT TEST T08 | Book without a title | EXPECT: ORA-01400 cannot insert NULL
+TEST T08 | Book without a title | EXPECT: ORA-01400 cannot insert NULL
+SQL> INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000500', NULL, 500, DATE '2026-01-01', 1);
+INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000500', NULL, 500, DATE '2026-01-01', 1)
+                                                                                                         *
+ERROR at line 1:
+ORA-01400: cannot insert NULL into ("BOOKSTORE"."BOOK"."TITLE")
+Help: https://docs.oracle.com/error-help/db/ora-01400/
+
+
+SQL> 
+SQL> PROMPT TEST T09 | Book without a publisher (total participation in "publishes") | EXPECT: ORA-01400 cannot insert NULL
+TEST T09 | Book without a publisher (total participation in "publishes") | EXPECT: ORA-01400 cannot insert NULL
+SQL> INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000501', 'Orphan Book', 500, DATE '2026-01-01', NULL);
+INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000501', 'Orphan Book', 500, DATE '2026-01-01', NULL)
+                                                                                                                                                *
+ERROR at line 1:
+ORA-01400: cannot insert NULL into ("BOOKSTORE"."BOOK"."PUBLISHER_PUBLISHER_ID")
+Help: https://docs.oracle.com/error-help/db/ora-01400/
+
+
+SQL> 
+SQL> -- ---------- Foreign keys ----------
+SQL> PROMPT TEST T10 | Book with a publisher that does not exist | EXPECT: ORA-02291 BOOK_PUBLISHER_FK
+TEST T10 | Book with a publisher that does not exist | EXPECT: ORA-02291 BOOK_PUBLISHER_FK
+SQL> INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000502', 'Lost Publisher', 500, DATE '2026-01-01', 999);
+INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000502', 'Lost Publisher', 500, DATE '2026-01-01', 999)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (BOOKSTORE.BOOK_PUBLISHER_FK) violated - parent key not found
+Help: https://docs.oracle.com/error-help/db/ora-02291/
+
+
+SQL> 
+SQL> PROMPT TEST T11 | Phone number for a customer that does not exist | EXPECT: ORA-02291 CUSTOMERPHONE_CUSTOMER_FK
+TEST T11 | Phone number for a customer that does not exist | EXPECT: ORA-02291 CUSTOMERPHONE_CUSTOMER_FK
+SQL> INSERT INTO customerphone (phone_number, phone_type, customer_customer_id) VALUES ('0399-9999999', 'MOBILE', 999);
+INSERT INTO customerphone (phone_number, phone_type, customer_customer_id) VALUES ('0399-9999999', 'MOBILE', 999)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (BOOKSTORE.CUSTOMERPHONE_CUSTOMER_FK) violated - parent key not found
+Help: https://docs.oracle.com/error-help/db/ora-02291/
+
+
+SQL> 
+SQL> PROMPT TEST T12 | Delete a publisher that still has books | EXPECT: ORA-02292 BOOK_PUBLISHER_FK
+TEST T12 | Delete a publisher that still has books | EXPECT: ORA-02292 BOOK_PUBLISHER_FK
+SQL> DELETE FROM publisher WHERE publisher_id = 1;
+DELETE FROM publisher WHERE publisher_id = 1
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (BOOKSTORE.BOOK_PUBLISHER_FK) violated - child record found
+Help: https://docs.oracle.com/error-help/db/ora-02292/
+
+
+SQL> 
+SQL> PROMPT TEST T13 | Manager row for an employee that does not exist (subclass needs superclass) | EXPECT: ORA-02291 MANAGER_EMPLOYEE_FK
+TEST T13 | Manager row for an employee that does not exist (subclass needs superclass) | EXPECT: ORA-02291 MANAGER_EMPLOYEE_FK
+SQL> INSERT INTO manager (employee_id, department) VALUES (999, 'Finance');
+INSERT INTO manager (employee_id, department) VALUES (999, 'Finance')
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (BOOKSTORE.MANAGER_EMPLOYEE_FK) violated - parent key not found
+Help: https://docs.oracle.com/error-help/db/ora-02291/
+
+
+SQL> 
+SQL> -- ---------- CHECK constraints ----------
+SQL> PROMPT TEST T14 | Negative book price | EXPECT: ORA-02290 BOOK_PRICE_CK
+TEST T14 | Negative book price | EXPECT: ORA-02290 BOOK_PRICE_CK
+SQL> INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000503', 'Free Money', -10, DATE '2026-01-01', 1);
+INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('9789690000503', 'Free Money', -10, DATE '2026-01-01', 1)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.BOOK_PRICE_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T15 | ISBN with 7 characters | EXPECT: ORA-02290 BOOK_ISBN_CK
+TEST T15 | ISBN with 7 characters | EXPECT: ORA-02290 BOOK_ISBN_CK
+SQL> INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('1234567', 'Short ISBN', 500, DATE '2026-01-01', 1);
+INSERT INTO book (isbn, title, price, publication_date, publisher_publisher_id) VALUES ('1234567', 'Short ISBN', 500, DATE '2026-01-01', 1)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.BOOK_ISBN_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T16 | Order item with quantity 0 | EXPECT: ORA-02290 ORDER_ITEM_QUANTITY_CK
+TEST T16 | Order item with quantity 0 | EXPECT: ORA-02290 ORDER_ITEM_QUANTITY_CK
+SQL> INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1012, '9789690000042', 0);
+INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1012, '9789690000042', 0)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.ORDER_ITEM_QUANTITY_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T17 | Order status not in the allowed list | EXPECT: ORA-02290 ORDERS_STATUS_CK
+TEST T17 | Order status not in the allowed list | EXPECT: ORA-02290 ORDERS_STATUS_CK
+SQL> UPDATE orders SET status = 'PROCESSING' WHERE order_id = 1012;
+UPDATE orders SET status = 'PROCESSING' WHERE order_id = 1012
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.ORDERS_STATUS_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T18 | Badly formed e-mail | EXPECT: ORA-02290 CUSTOMER_EMAIL_CK
+TEST T18 | Badly formed e-mail | EXPECT: ORA-02290 CUSTOMER_EMAIL_CK
+SQL> INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (52, 'Bad', 'Email', 'not-an-email');
+INSERT INTO customer (customer_id, first_name, last_name, email) VALUES (52, 'Bad', 'Email', 'not-an-email')
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.CUSTOMER_EMAIL_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T19 | Delivered before it was shipped | EXPECT: ORA-02290 DELIVERY_DATES_CK
+TEST T19 | Delivered before it was shipped | EXPECT: ORA-02290 DELIVERY_DATES_CK
+SQL> UPDATE delivery SET delivered_date = DATE '2026-07-01' WHERE delivery_id = 1;
+UPDATE delivery SET delivered_date = DATE '2026-07-01' WHERE delivery_id = 1
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.DELIVERY_DATES_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T20 | Payment marked PAID without a payment date | EXPECT: ORA-02290 PAYMENT_PAID_DATE_CK
+TEST T20 | Payment marked PAID without a payment date | EXPECT: ORA-02290 PAYMENT_PAID_DATE_CK
+SQL> UPDATE payment SET payment_status = 'PAID' WHERE payment_id = 10;
+UPDATE payment SET payment_status = 'PAID' WHERE payment_id = 10
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.PAYMENT_PAID_DATE_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T21 | Warehouse shift not in the allowed list | EXPECT: ORA-02290 WAREHOUSESTAFF_SHIFT_CK
+TEST T21 | Warehouse shift not in the allowed list | EXPECT: ORA-02290 WAREHOUSESTAFF_SHIFT_CK
+SQL> UPDATE warehousestaff SET shift = 'WEEKEND' WHERE employee_id = 3;
+UPDATE warehousestaff SET shift = 'WEEKEND' WHERE employee_id = 3
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.WAREHOUSESTAFF_SHIFT_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> -- ---------- Category / union (U) on ADDRESS ----------
+SQL> PROMPT TEST T22 | Address owned by a customer AND a publisher | EXPECT: ORA-02290 ADDRESS_OWNER_CK
+TEST T22 | Address owned by a customer AND a publisher | EXPECT: ORA-02290 ADDRESS_OWNER_CK
+SQL> INSERT INTO address (address_id, customer_customer_id, publisher_publisher_id, street_address, city, country)
+  2  VALUES (51, 1, 1, 'Two Owners Street', 'Lahore', 'Pakistan');
+INSERT INTO address (address_id, customer_customer_id, publisher_publisher_id, street_address, city, country)
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.ADDRESS_OWNER_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> PROMPT TEST T23 | Address with no owner at all | EXPECT: ORA-02290 ADDRESS_OWNER_CK
+TEST T23 | Address with no owner at all | EXPECT: ORA-02290 ADDRESS_OWNER_CK
+SQL> INSERT INTO address (address_id, street_address, city, country) VALUES (52, 'Nobody Street', 'Lahore', 'Pakistan');
+INSERT INTO address (address_id, street_address, city, country) VALUES (52, 'Nobody Street', 'Lahore', 'Pakistan')
+*
+ERROR at line 1:
+ORA-02290: check constraint (BOOKSTORE.ADDRESS_OWNER_CK) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/
+
+
+SQL> 
+SQL> -- ---------- Triggers ----------
+SQL> PROMPT TEST T24 | Printed book also inserted as an e-book (disjoint) | EXPECT: ORA-20001 trg_ebook_disjoint
+TEST T24 | Printed book also inserted as an e-book (disjoint) | EXPECT: ORA-20001 trg_ebook_disjoint
+SQL> INSERT INTO ebook (isbn, file_size_mb, file_format) VALUES ('9789690000011', 5, 'PDF');
+INSERT INTO ebook (isbn, file_size_mb, file_format) VALUES ('9789690000011', 5, 'PDF')
+            *
+ERROR at line 1:
+ORA-20001: ISBN 9789690000011 is already a PrintedBook; a book cannot be both (disjoint).
+ORA-06512: at "BOOKSTORE.TRG_EBOOK_DISJOINT", line 6
+ORA-04088: error during execution of trigger 'BOOKSTORE.TRG_EBOOK_DISJOINT'
+
+
+SQL> 
+SQL> PROMPT TEST T25 | E-book also inserted as a printed book (disjoint) | EXPECT: ORA-20002 trg_printedbook_disjoint
+TEST T25 | E-book also inserted as a printed book (disjoint) | EXPECT: ORA-20002 trg_printedbook_disjoint
+SQL> INSERT INTO printedbook (isbn, weight_grams, page_count) VALUES ('9789690000028', 300, 200);
+INSERT INTO printedbook (isbn, weight_grams, page_count) VALUES ('9789690000028', 300, 200)
+            *
+ERROR at line 1:
+ORA-20002: ISBN 9789690000028 is already an EBook; a book cannot be both (disjoint).
+ORA-06512: at "BOOKSTORE.TRG_PRINTEDBOOK_DISJOINT", line 6
+ORA-04088: error during execution of trigger 'BOOKSTORE.TRG_PRINTEDBOOK_DISJOINT'
+
+
+SQL> 
+SQL> PROMPT TEST T26 | Order delivered to another customer's address | EXPECT: ORA-20003 trg_orders_address_owner
+TEST T26 | Order delivered to another customer's address | EXPECT: ORA-20003 trg_orders_address_owner
+SQL> INSERT INTO orders (order_id, status, customer_customer_id, address_address_id) VALUES (5001, 'PENDING', 2, 1);
+INSERT INTO orders (order_id, status, customer_customer_id, address_address_id) VALUES (5001, 'PENDING', 2, 1)
+            *
+ERROR at line 1:
+ORA-20003: Address 1 does not belong to customer 2.
+ORA-06512: at "BOOKSTORE.TRG_ORDERS_ADDRESS_OWNER", line 9
+ORA-04088: error during execution of trigger 'BOOKSTORE.TRG_ORDERS_ADDRESS_OWNER'
+
+
+SQL> 
+SQL> PROMPT TEST T27 | Order delivered to a publisher's address | EXPECT: ORA-20003 trg_orders_address_owner
+TEST T27 | Order delivered to a publisher's address | EXPECT: ORA-20003 trg_orders_address_owner
+SQL> INSERT INTO orders (order_id, status, customer_customer_id, address_address_id) VALUES (5002, 'PENDING', 2, 11);
+INSERT INTO orders (order_id, status, customer_customer_id, address_address_id) VALUES (5002, 'PENDING', 2, 11)
+            *
+ERROR at line 1:
+ORA-20003: Address 11 does not belong to customer 2.
+ORA-06512: at "BOOKSTORE.TRG_ORDERS_ADDRESS_OWNER", line 9
+ORA-04088: error during execution of trigger 'BOOKSTORE.TRG_ORDERS_ADDRESS_OWNER'
+
+
+SQL> 
+SQL> PROMPT TEST T28 | Order more copies than are in stock | EXPECT: ORA-20004 trg_order_item_stock
+TEST T28 | Order more copies than are in stock | EXPECT: ORA-20004 trg_order_item_stock
+SQL> INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1012, '9789690000066', 50);
+INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1012, '9789690000066', 50)
+            *
+ERROR at line 1:
+ORA-20004: Not enough stock for ISBN 9789690000066: requested 50, available 8.
+ORA-06512: at "BOOKSTORE.TRG_ORDER_ITEM_STOCK", line 19
+ORA-04088: error during execution of trigger 'BOOKSTORE.TRG_ORDER_ITEM_STOCK'
+
+
+SQL> 
+SQL> PROMPT TEST T29 | Order total follows its items (trigger on ORDER_ITEM) | EXPECT: total rises from 4400 to 5650
+TEST T29 | Order total follows its items (trigger on ORDER_ITEM) | EXPECT: total rises from 4400 to 5650
+SQL> SELECT order_id, total_amount FROM orders WHERE order_id = 1012;
+
+  ORDER_ID TOTAL_AMOUNT
+---------- ------------
+      1012         4400
+
+1 row selected.
+
+SQL> INSERT INTO order_item (orders_order_id, book_isbn, quantity) VALUES (1012, '9789690000042', 1);
+
+1 row created.
+
+SQL> SELECT order_id, total_amount FROM orders WHERE order_id = 1012;
+
+  ORDER_ID TOTAL_AMOUNT
+---------- ------------
+      1012         5650
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT TEST T30 | Overlapping roles are allowed: employee 1 also becomes a support agent | EXPECT: 1 row created
+TEST T30 | Overlapping roles are allowed: employee 1 also becomes a support agent | EXPECT: 1 row created
+SQL> INSERT INTO supportagent (employee_id, language) VALUES (1, 'Punjabi');
+
+1 row created.
+
+SQL> 
+SQL> PROMPT TEST T31 | Order sent to an address that does not exist | EXPECT: ORA-02291 ORDERS_ADDRESS_FK
+TEST T31 | Order sent to an address that does not exist | EXPECT: ORA-02291 ORDERS_ADDRESS_FK
+SQL> INSERT INTO orders (order_id, status, customer_customer_id, address_address_id) VALUES (5003, 'PENDING', 1, 999);
+INSERT INTO orders (order_id, status, customer_customer_id, address_address_id) VALUES (5003, 'PENDING', 1, 999)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (BOOKSTORE.ORDERS_ADDRESS_FK) violated - parent key not found
+Help: https://docs.oracle.com/error-help/db/ora-02291/
+
+
+SQL> 
+SQL> -- Undo every change made by the tests
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> SET ECHO OFF
+All constraint tests finished and rolled back.

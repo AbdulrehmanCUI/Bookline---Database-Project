@@ -1,0 +1,522 @@
+SQL> @06_queries.sql
+SQL> -- ============================================================
+SQL> -- Online Bookstore and Order Processing System
+SQL> -- 06_queries.sql : SQL queries in English and SQL (Part VII)
+SQL> -- Run as user BOOKSTORE after 03_sample_data.sql and 04_dml.sql.
+SQL> -- Each query starts with the information need in plain English.
+SQL> -- Money is in PKR. Cancelled orders are left out of sales figures.
+SQL> -- ============================================================
+SQL> SET PAGESIZE 200 LINESIZE 220 FEEDBACK ON
+SQL> ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD';
+
+Session altered.
+
+SQL> COLUMN customer_name FORMAT A16
+SQL> COLUMN title	  FORMAT A30
+SQL> COLUMN author_name   FORMAT A16
+SQL> COLUMN publisher_name FORMAT A24
+SQL> COLUMN category_name FORMAT A17
+SQL> COLUMN city	  FORMAT A11
+SQL> COLUMN courier_name  FORMAT A20
+SQL> COLUMN email	  FORMAT A26
+SQL> COLUMN sales_month   FORMAT A11
+SQL> COLUMN source	  FORMAT A12
+SQL> COLUMN delivery_rating FORMAT A15
+SQL> COLUMN registration_date FORMAT A17
+SQL> COLUMN shipped_date  FORMAT A12
+SQL> COLUMN delivered_date FORMAT A14
+SQL> 
+SQL> -- ============================================================
+SQL> -- (a) Joins of three or more tables
+SQL> -- ============================================================
+SQL> 
+SQL> PROMPT ### Q01 | (a) Join of 4 tables | List customer, order and book details: for every order line show the customer, the order, the book bought, the quantity, the price paid and the line total.
+### Q01 | (a) Join of 4 tables | List customer, order and book details: for every order line show the customer, the order, the book bought, the quantity, the price paid and the line total.
+SQL> SELECT c.first_name || ' ' || c.last_name AS customer_name,
+  2  	    o.order_id, o.order_date, o.status,
+  3  	    b.title, oi.quantity, oi.unit_price,
+  4  	    oi.quantity * oi.unit_price AS line_total
+  5  FROM   customer c
+  6  JOIN   orders o	  ON o.customer_customer_id = c.customer_id
+  7  JOIN   order_item oi ON oi.orders_order_id     = o.order_id
+  8  JOIN   book b	  ON b.isbn		    = oi.book_isbn
+  9  ORDER  BY o.order_id, b.title;
+
+CUSTOMER_NAME      ORDER_ID ORDER_DATE STATUS          TITLE                            QUANTITY UNIT_PRICE LINE_TOTAL
+---------------- ---------- ---------- --------------- ------------------------------ ---------- ---------- ----------
+Ayesha Khan            1001 2026-07-05 DELIVERED       Database Systems Made Simple            1       2200       2200
+Ayesha Khan            1001 2026-07-05 DELIVERED       The River of Stars                      2       1200       2400
+Ali Ahmed              1002 2026-07-18 DELIVERED       Little Explorers                        2        650       1300
+Ali Ahmed              1002 2026-07-18 DELIVERED       Whispers of the Valley                  1        950        950
+Sara Malik             1003 2026-08-02 DELIVERED       Empires of the Silk Road                1       2800       2800
+Sara Malik             1003 2026-08-02 DELIVERED       SQL for Beginners                       1       1500       1500
+Ayesha Khan            1004 2026-08-21 DELIVERED       Advanced Oracle PL/SQL                  1       3200       3200
+Ayesha Khan            1004 2026-08-21 DELIVERED       Database Systems Made Simple            1       2200       2200
+Usman Tariq            1005 2026-09-09 DELIVERED       Little Explorers                        1        650        650
+Usman Tariq            1005 2026-09-09 DELIVERED       Physics Around Us                       2       2100       4200
+Fatima Noor            1006 2026-09-27 CANCELLED       Startup Basics                          1       1700       1700
+Ali Ahmed              1007 2026-10-11 DELIVERED       Midnight Train to Lahore                1       1100       1100
+Ali Ahmed              1007 2026-10-11 DELIVERED       The River of Stars                      1       1200       1200
+Ali Ahmed              1007 2026-10-11 DELIVERED       Whispers of the Valley                  2        950       1900
+Hamza Iqbal            1008 2026-10-30 SHIPPED         A Short History of the Indus            1       1800       1800
+Hamza Iqbal            1008 2026-10-30 SHIPPED         Empires of the Silk Road                1       2800       2800
+Sara Malik             1009 2026-11-08 SHIPPED         Database Systems Made Simple            2       2400       4800
+Sara Malik             1009 2026-11-08 SHIPPED         SQL for Beginners                       1       1500       1500
+Zainab Raza            1010 2026-11-22 SHIPPED         Advanced Oracle PL/SQL                  1       3200       3200
+Zainab Raza            1010 2026-11-22 SHIPPED         Startup Basics                          1       1700       1700
+Ayesha Khan            1011 2026-12-05 CONFIRMED       Midnight Train to Lahore                2       1100       2200
+Ayesha Khan            1011 2026-12-05 CONFIRMED       Physics Around Us                       1       2100       2100
+Ayesha Khan            1011 2026-12-05 CONFIRMED       The River of Stars                      1       1200       1200
+Usman Tariq            1012 2026-12-15 PENDING         Little Explorers                        3        650       1950
+Usman Tariq            1012 2026-12-15 PENDING         SQL for Beginners                       1       1500       1500
+Usman Tariq            1012 2026-12-15 PENDING         Whispers of the Valley                  1        950        950
+
+26 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q02 | (a) Join of 4 tables | Show every book with each of its authors (in author order) and its publisher.
+### Q02 | (a) Join of 4 tables | Show every book with each of its authors (in author order) and its publisher.
+SQL> SELECT b.title,
+  2  	    a.first_name || ' ' || a.last_name AS author_name,
+  3  	    ba.author_order,
+  4  	    p.publisher_name,
+  5  	    b.price
+  6  FROM   book b
+  7  JOIN   book_author ba ON ba.book_isbn   = b.isbn
+  8  JOIN   author a	   ON a.author_id    = ba.author_author_id
+  9  JOIN   publisher p    ON p.publisher_id = b.publisher_publisher_id
+ 10  ORDER  BY b.title, ba.author_order;
+
+TITLE                          AUTHOR_NAME      AUTHOR_ORDER PUBLISHER_NAME                PRICE
+------------------------------ ---------------- ------------ ------------------------ ----------
+A Short History of the Indus   Bilal Siddiqui              1 Indus Publishing House         1800
+Advanced Oracle PL/SQL         Omar Raza                   1 Margalla Press                 3200
+Data Science with Python       Omar Raza                   1 Margalla Press                 2900
+Database Systems Made Simple   Sara Ahmed                  1 Indus Publishing House         2400
+Database Systems Made Simple   Omar Raza                   2 Indus Publishing House         2400
+Empires of the Silk Road       Laura Bennett               1 Harbor Light Press             2800
+Little Explorers               Emily Carter                1 Blue Pine Media                 650
+Little Explorers               Laura Bennett               2 Blue Pine Media                 650
+Midnight Train to Lahore       Hina Qureshi                1 Margalla Press                 1100
+Midnight Train to Lahore       Sara Ahmed                  2 Margalla Press                 1100
+Physics Around Us              Emily Carter                1 Blue Pine Media                2100
+SQL for Beginners              Sara Ahmed                  1 Indus Publishing House         1500
+Startup Basics                 Bilal Siddiqui              1 Blue Pine Media                1700
+Startup Basics                 Daniel Brooks               2 Blue Pine Media                1700
+The River of Stars             Daniel Brooks               1 Harbor Light Press             1250
+Whispers of the Valley         Hina Qureshi                1 Margalla Press                  950
+
+16 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q03 | (a) Join of 5 tables with outer joins | For every order show the customer, the delivery city, the payment status and the delivery status, including orders that have no payment or delivery yet.
+### Q03 | (a) Join of 5 tables with outer joins | For every order show the customer, the delivery city, the payment status and the delivery status, including orders that have no payment or delivery yet.
+SQL> SELECT o.order_id,
+  2  	    c.first_name || ' ' || c.last_name AS customer_name,
+  3  	    a.city,
+  4  	    o.status,
+  5  	    NVL(p.payment_status, 'NO PAYMENT')   AS payment_status,
+  6  	    NVL(d.delivery_status, 'NO DELIVERY') AS delivery_status
+  7  FROM   orders o
+  8  JOIN   customer c	    ON c.customer_id	   = o.customer_customer_id
+  9  JOIN   address a	    ON a.address_id	   = o.address_address_id
+ 10  LEFT   JOIN payment p  ON p.orders_order_id   = o.order_id
+ 11  LEFT   JOIN delivery d ON d.orders_order_id   = o.order_id
+ 12  ORDER  BY o.order_id;
+
+  ORDER_ID CUSTOMER_NAME    CITY        STATUS          PAYMENT_STATUS  DELIVERY_STATUS
+---------- ---------------- ----------- --------------- --------------- ---------------
+      1001 Ayesha Khan      Islamabad   DELIVERED       PAID            DELIVERED
+      1002 Ali Ahmed        Lahore      DELIVERED       PAID            DELIVERED
+      1003 Sara Malik       Karachi     DELIVERED       PAID            DELIVERED
+      1004 Ayesha Khan      Islamabad   DELIVERED       PAID            DELIVERED
+      1005 Usman Tariq      Rawalpindi  DELIVERED       PAID            DELIVERED
+      1006 Fatima Noor      Peshawar    CANCELLED       REFUNDED        NO DELIVERY
+      1007 Ali Ahmed        Lahore      DELIVERED       PAID            DELIVERED
+      1008 Hamza Iqbal      Multan      SHIPPED         PAID            SHIPPED
+      1009 Sara Malik       Karachi     SHIPPED         PAID            IN_TRANSIT
+      1010 Zainab Raza      Lahore      SHIPPED         PENDING         SHIPPED
+      1011 Ayesha Khan      Islamabad   CONFIRMED       PENDING         PREPARING
+      1012 Usman Tariq      Rawalpindi  PENDING         NO PAYMENT      NO DELIVERY
+
+12 rows selected.
+
+SQL> 
+SQL> -- ============================================================
+SQL> -- (b) Joins with GROUP BY and aggregate functions
+SQL> -- ============================================================
+SQL> 
+SQL> PROMPT ### Q04 | (b) GROUP BY with SUM, COUNT, AVG | Calculate total sales and the average order value for each month (cancelled orders excluded).
+### Q04 | (b) GROUP BY with SUM, COUNT, AVG | Calculate total sales and the average order value for each month (cancelled orders excluded).
+SQL> SELECT TO_CHAR(o.order_date, 'YYYY-MM')			 AS sales_month,
+  2  	    COUNT(DISTINCT o.order_id)				AS orders_placed,
+  3  	    SUM(oi.quantity)					AS copies_sold,
+  4  	    SUM(oi.quantity * oi.unit_price)			AS total_sales,
+  5  	    ROUND(SUM(oi.quantity * oi.unit_price)
+  6  		  / COUNT(DISTINCT o.order_id), 2)		AS avg_order_value
+  7  FROM   orders o
+  8  JOIN   order_item oi ON oi.orders_order_id = o.order_id
+  9  WHERE  o.status <> 'CANCELLED'
+ 10  GROUP  BY TO_CHAR(o.order_date, 'YYYY-MM')
+ 11  ORDER  BY sales_month;
+
+SALES_MONTH ORDERS_PLACED COPIES_SOLD TOTAL_SALES AVG_ORDER_VALUE
+----------- ------------- ----------- ----------- ---------------
+2026-07                 2           6        6850            3425
+2026-08                 2           4        9700            4850
+2026-09                 1           3        4850            4850
+2026-10                 2           6        8800            4400
+2026-11                 2           5       11200            5600
+2026-12                 2           9        9900            4950
+
+6 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q05 | (b) GROUP BY over 4 tables | Calculate the copies sold and the sales revenue for each book category, highest revenue first (a book in two categories counts in both).
+### Q05 | (b) GROUP BY over 4 tables | Calculate the copies sold and the sales revenue for each book category, highest revenue first (a book in two categories counts in both).
+SQL> SELECT c.category_name,
+  2  	    COUNT(DISTINCT oi.orders_order_id) AS orders_count,
+  3  	    SUM(oi.quantity)		       AS copies_sold,
+  4  	    SUM(oi.quantity * oi.unit_price)   AS revenue
+  5  FROM   category c
+  6  JOIN   book_category bc ON bc.category_category_id = c.category_id
+  7  JOIN   order_item oi    ON oi.book_isbn		= bc.book_isbn
+  8  JOIN   orders o	     ON o.order_id		= oi.orders_order_id
+  9  WHERE  o.status <> 'CANCELLED'
+ 10  GROUP  BY c.category_name
+ 11  ORDER  BY revenue DESC;
+
+CATEGORY_NAME     ORDERS_COUNT COPIES_SOLD    REVENUE
+----------------- ------------ ----------- ----------
+Computer Science             6          10      21800
+Fiction                      5          11      11900
+Children                     4           9      10200
+History                      2           3       7400
+Science                      2           3       6300
+Business                     1           1       1700
+
+6 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q06 | (b) GROUP BY with HAVING | Find customers who have spent more than 8000 PKR in total, with their number of orders and their largest order.
+### Q06 | (b) GROUP BY with HAVING | Find customers who have spent more than 8000 PKR in total, with their number of orders and their largest order.
+SQL> SELECT c.customer_id,
+  2  	    c.first_name || ' ' || c.last_name AS customer_name,
+  3  	    COUNT(o.order_id)	 AS orders_count,
+  4  	    SUM(o.total_amount)  AS total_spent,
+  5  	    MAX(o.total_amount)  AS largest_order
+  6  FROM   customer c
+  7  JOIN   orders o ON o.customer_customer_id = c.customer_id
+  8  WHERE  o.status <> 'CANCELLED'
+  9  GROUP  BY c.customer_id, c.first_name, c.last_name
+ 10  HAVING SUM(o.total_amount) > 8000
+ 11  ORDER  BY total_spent DESC;
+
+CUSTOMER_ID CUSTOMER_NAME    ORDERS_COUNT TOTAL_SPENT LARGEST_ORDER
+----------- ---------------- ------------ ----------- -------------
+          1 Ayesha Khan                 3       15500          5500
+          3 Sara Malik                  2       10600          6300
+          4 Usman Tariq                 2        9250          4850
+
+3 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q07 | (b) Outer join with GROUP BY, MIN, MAX, AVG | For each publisher show how many books it publishes and the cheapest, dearest and average price (publishers with no books included).
+### Q07 | (b) Outer join with GROUP BY, MIN, MAX, AVG | For each publisher show how many books it publishes and the cheapest, dearest and average price (publishers with no books included).
+SQL> SELECT p.publisher_name,
+  2  	    COUNT(b.isbn)	   AS books,
+  3  	    MIN(b.price)	   AS min_price,
+  4  	    MAX(b.price)	   AS max_price,
+  5  	    ROUND(AVG(b.price), 2) AS avg_price
+  6  FROM   publisher p
+  7  LEFT   JOIN book b ON b.publisher_publisher_id = p.publisher_id
+  8  GROUP  BY p.publisher_name
+  9  ORDER  BY books DESC, p.publisher_name;
+
+PUBLISHER_NAME                BOOKS  MIN_PRICE  MAX_PRICE  AVG_PRICE
+------------------------ ---------- ---------- ---------- ----------
+Margalla Press                    4        950       3200     2037.5
+Blue Pine Media                   3        650       2100    1483.33
+Indus Publishing House            3       1500       2400       1900
+Harbor Light Press                2       1250       2800       2025
+Crescent Academic                 0
+
+5 rows selected.
+
+SQL> 
+SQL> -- ============================================================
+SQL> -- (c) Subqueries
+SQL> -- ============================================================
+SQL> 
+SQL> PROMPT ### Q08 | (c) Correlated subquery | Find books priced above the average price of their own category.
+### Q08 | (c) Correlated subquery | Find books priced above the average price of their own category.
+SQL> SELECT c.category_name, b.title, b.price,
+  2  	    (SELECT ROUND(AVG(b2.price), 2)
+  3  	     FROM   book b2
+  4  	     JOIN   book_category bc2 ON bc2.book_isbn = b2.isbn
+  5  	     WHERE  bc2.category_category_id = bc.category_category_id) AS category_avg
+  6  FROM   book b
+  7  JOIN   book_category bc ON bc.book_isbn   = b.isbn
+  8  JOIN   category c	     ON c.category_id  = bc.category_category_id
+  9  WHERE  b.price > (SELECT AVG(b2.price)
+ 10  		       FROM   book b2
+ 11  		       JOIN   book_category bc2 ON bc2.book_isbn = b2.isbn
+ 12  		       WHERE  bc2.category_category_id = bc.category_category_id)
+ 13  ORDER  BY c.category_name, b.price DESC;
+
+CATEGORY_NAME     TITLE                               PRICE CATEGORY_AVG
+----------------- ------------------------------ ---------- ------------
+Children          Physics Around Us                    2100         1375
+Computer Science  Advanced Oracle PL/SQL               3200         2340
+Computer Science  Data Science with Python             2900         2340
+Computer Science  Database Systems Made Simple         2400         2340
+Fiction           The River of Stars                   1250         1100
+History           Empires of the Silk Road             2800         2300
+Science           Data Science with Python             2900         2500
+
+7 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q09 | (c) Scalar subquery | Find orders whose total is greater than the average order total (cancelled orders excluded).
+### Q09 | (c) Scalar subquery | Find orders whose total is greater than the average order total (cancelled orders excluded).
+SQL> SELECT o.order_id, o.order_date,
+  2  	    c.first_name || ' ' || c.last_name AS customer_name,
+  3  	    o.total_amount
+  4  FROM   orders o
+  5  JOIN   customer c ON c.customer_id = o.customer_customer_id
+  6  WHERE  o.status <> 'CANCELLED'
+  7  AND    o.total_amount > (SELECT AVG(total_amount) FROM orders WHERE status <> 'CANCELLED')
+  8  ORDER  BY o.total_amount DESC;
+
+  ORDER_ID ORDER_DATE CUSTOMER_NAME    TOTAL_AMOUNT
+---------- ---------- ---------------- ------------
+      1009 2026-11-08 Sara Malik               6300
+      1011 2026-12-05 Ayesha Khan              5500
+      1004 2026-08-21 Ayesha Khan              5400
+      1010 2026-11-22 Zainab Raza              4900
+      1005 2026-09-09 Usman Tariq              4850
+
+5 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q10 | (c) NOT EXISTS subquery | List registered customers who have never placed an order.
+### Q10 | (c) NOT EXISTS subquery | List registered customers who have never placed an order.
+SQL> SELECT c.customer_id, c.first_name || ' ' || c.last_name AS customer_name,
+  2  	    c.email, c.registration_date
+  3  FROM   customer c
+  4  WHERE  NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_customer_id = c.customer_id)
+  5  ORDER  BY c.customer_id;
+
+CUSTOMER_ID CUSTOMER_NAME    EMAIL                      REGISTRATION_DATE
+----------- ---------------- -------------------------- -----------------
+          8 Bilal Hussain    bilal.hussain@example.com  2026-11-25
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ### Q11 | (c) Subquery in HAVING | Find the best-selling book(s): the book(s) with the most copies sold.
+### Q11 | (c) Subquery in HAVING | Find the best-selling book(s): the book(s) with the most copies sold.
+SQL> SELECT b.isbn, b.title, SUM(oi.quantity) AS copies_sold
+  2  FROM   book b
+  3  JOIN   order_item oi ON oi.book_isbn = b.isbn
+  4  JOIN   orders o	  ON o.order_id   = oi.orders_order_id
+  5  WHERE  o.status <> 'CANCELLED'
+  6  GROUP  BY b.isbn, b.title
+  7  HAVING SUM(oi.quantity) = (SELECT MAX(SUM(oi2.quantity))
+  8  				FROM   order_item oi2
+  9  				JOIN   orders o2 ON o2.order_id = oi2.orders_order_id
+ 10  				WHERE  o2.status <> 'CANCELLED'
+ 11  				GROUP  BY oi2.book_isbn);
+
+ISBN          TITLE                          COPIES_SOLD
+------------- ------------------------------ -----------
+9789690000097 Little Explorers                         6
+
+1 row selected.
+
+SQL> 
+SQL> -- ============================================================
+SQL> -- (d) Set operators
+SQL> -- ============================================================
+SQL> 
+SQL> PROMPT ### Q12 | (d) UNION | Combine the books written by two selected authors, Sara Ahmed and Omar Raza, into one list without duplicates.
+### Q12 | (d) UNION | Combine the books written by two selected authors, Sara Ahmed and Omar Raza, into one list without duplicates.
+SQL> SELECT b.isbn, b.title
+  2  FROM   book b
+  3  JOIN   book_author ba ON ba.book_isbn = b.isbn
+  4  JOIN   author a	   ON a.author_id  = ba.author_author_id
+  5  WHERE  a.first_name = 'Sara' AND a.last_name = 'Ahmed'
+  6  UNION
+  7  SELECT b.isbn, b.title
+  8  FROM   book b
+  9  JOIN   book_author ba ON ba.book_isbn = b.isbn
+ 10  JOIN   author a	   ON a.author_id  = ba.author_author_id
+ 11  WHERE  a.first_name = 'Omar' AND a.last_name = 'Raza'
+ 12  ORDER  BY title;
+
+ISBN          TITLE
+------------- ------------------------------
+9789690000035 Advanced Oracle PL/SQL
+9789690000127 Data Science with Python
+9789690000011 Database Systems Made Simple
+9789690000110 Midnight Train to Lahore
+9789690000028 SQL for Beginners
+
+5 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q13 | (d) UNION ALL | The same two authors with UNION ALL: a co-written book appears once for each author, so the overlap is visible.
+### Q13 | (d) UNION ALL | The same two authors with UNION ALL: a co-written book appears once for each author, so the overlap is visible.
+SQL> SELECT 'Sara Ahmed' AS source, b.isbn, b.title
+  2  FROM   book b
+  3  JOIN   book_author ba ON ba.book_isbn = b.isbn
+  4  JOIN   author a	   ON a.author_id  = ba.author_author_id
+  5  WHERE  a.first_name = 'Sara' AND a.last_name = 'Ahmed'
+  6  UNION ALL
+  7  SELECT 'Omar Raza', b.isbn, b.title
+  8  FROM   book b
+  9  JOIN   book_author ba ON ba.book_isbn = b.isbn
+ 10  JOIN   author a	   ON a.author_id  = ba.author_author_id
+ 11  WHERE  a.first_name = 'Omar' AND a.last_name = 'Raza'
+ 12  ORDER  BY 3, 1;
+
+SOURCE       ISBN          TITLE
+------------ ------------- ------------------------------
+Omar Raza    9789690000035 Advanced Oracle PL/SQL
+Omar Raza    9789690000127 Data Science with Python
+Omar Raza    9789690000011 Database Systems Made Simple
+Sara Ahmed   9789690000011 Database Systems Made Simple
+Sara Ahmed   9789690000110 Midnight Train to Lahore
+Sara Ahmed   9789690000028 SQL for Beginners
+
+6 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q14 | (d) INTERSECT | Find customers who have bought both Fiction and Computer Science books.
+### Q14 | (d) INTERSECT | Find customers who have bought both Fiction and Computer Science books.
+SQL> SELECT c.customer_id, c.first_name || ' ' || c.last_name AS customer_name
+  2  FROM   customer c
+  3  JOIN   orders o	     ON o.customer_customer_id	= c.customer_id
+  4  JOIN   order_item oi    ON oi.orders_order_id	= o.order_id
+  5  JOIN   book_category bc ON bc.book_isbn		= oi.book_isbn
+  6  JOIN   category cat     ON cat.category_id 	= bc.category_category_id
+  7  WHERE  cat.category_name = 'Fiction' AND o.status <> 'CANCELLED'
+  8  INTERSECT
+  9  SELECT c.customer_id, c.first_name || ' ' || c.last_name
+ 10  FROM   customer c
+ 11  JOIN   orders o	     ON o.customer_customer_id	= c.customer_id
+ 12  JOIN   order_item oi    ON oi.orders_order_id	= o.order_id
+ 13  JOIN   book_category bc ON bc.book_isbn		= oi.book_isbn
+ 14  JOIN   category cat     ON cat.category_id 	= bc.category_category_id
+ 15  WHERE  cat.category_name = 'Computer Science' AND o.status <> 'CANCELLED'
+ 16  ORDER  BY 1;
+
+CUSTOMER_ID CUSTOMER_NAME
+----------- ----------------
+          1 Ayesha Khan
+          4 Usman Tariq
+
+2 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q15 | (d) MINUS | List the books in the catalogue that have never been ordered.
+### Q15 | (d) MINUS | List the books in the catalogue that have never been ordered.
+SQL> SELECT isbn, title FROM book
+  2  MINUS
+  3  SELECT b.isbn, b.title
+  4  FROM   book b
+  5  JOIN   order_item oi ON oi.book_isbn = b.isbn
+  6  ORDER  BY 2;
+
+ISBN          TITLE
+------------- ------------------------------
+9789690000127 Data Science with Python
+
+1 row selected.
+
+SQL> 
+SQL> -- ============================================================
+SQL> -- (e) Filtering, sorting and date ranges
+SQL> -- ============================================================
+SQL> 
+SQL> PROMPT ### Q16 | (e) Date range and sorting | Show orders placed between 1 October and 30 November 2026, largest first.
+### Q16 | (e) Date range and sorting | Show orders placed between 1 October and 30 November 2026, largest first.
+SQL> SELECT o.order_id, o.order_date, o.status,
+  2  	    c.first_name || ' ' || c.last_name AS customer_name,
+  3  	    o.total_amount
+  4  FROM   orders o
+  5  JOIN   customer c ON c.customer_id = o.customer_customer_id
+  6  WHERE  o.order_date BETWEEN DATE '2026-10-01' AND DATE '2026-11-30'
+  7  ORDER  BY o.total_amount DESC;
+
+  ORDER_ID ORDER_DATE STATUS          CUSTOMER_NAME    TOTAL_AMOUNT
+---------- ---------- --------------- ---------------- ------------
+      1009 2026-11-08 SHIPPED         Sara Malik               6300
+      1010 2026-11-22 SHIPPED         Zainab Raza              4900
+      1008 2026-10-30 SHIPPED         Hamza Iqbal              4600
+      1007 2026-10-11 DELIVERED       Ali Ahmed                4200
+
+4 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q17 | (e) Filtering with IS NOT NULL and sorting | Show the books that are running low (fewer than 10 copies in stock), lowest stock first, so they can be re-ordered.
+### Q17 | (e) Filtering with IS NOT NULL and sorting | Show the books that are running low (fewer than 10 copies in stock), lowest stock first, so they can be re-ordered.
+SQL> SELECT b.isbn, b.title, p.publisher_name, b.stock_quantity
+  2  FROM   book b
+  3  JOIN   publisher p ON p.publisher_id = b.publisher_publisher_id
+  4  WHERE  b.stock_quantity IS NOT NULL
+  5  AND    b.stock_quantity < 10
+  6  ORDER  BY b.stock_quantity, b.title;
+
+ISBN          TITLE                          PUBLISHER_NAME           STOCK_QUANTITY
+------------- ------------------------------ ------------------------ --------------
+9789690000127 Data Science with Python       Margalla Press                        8
+9789690000066 Empires of the Silk Road       Harbor Light Press                    8
+9789690000110 Midnight Train to Lahore       Margalla Press                        9
+
+3 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q18 | (e) Date arithmetic with CASE | For delivered orders, show how many days the delivery took and flag deliveries slower than 5 days.
+### Q18 | (e) Date arithmetic with CASE | For delivered orders, show how many days the delivery took and flag deliveries slower than 5 days.
+SQL> SELECT d.orders_order_id AS order_id, d.courier_name,
+  2  	    d.shipped_date, d.delivered_date,
+  3  	    d.delivered_date - d.shipped_date AS days_taken,
+  4  	    CASE WHEN d.delivered_date - d.shipped_date > 5 THEN 'LATE' ELSE 'ON TIME' END AS delivery_rating
+  5  FROM   delivery d
+  6  WHERE  d.delivery_status = 'DELIVERED'
+  7  ORDER  BY days_taken DESC, order_id;
+
+  ORDER_ID COURIER_NAME         SHIPPED_DATE DELIVERED_DATE DAYS_TAKEN DELIVERY_RATING
+---------- -------------------- ------------ -------------- ---------- ---------------
+      1003 CityLink Express     2026-08-04   2026-08-12              8 LATE
+      1005 Blue Line Logistics  2026-09-10   2026-09-14              4 ON TIME
+      1007 CityLink Express     2026-10-12   2026-10-16              4 ON TIME
+      1001 SwiftEx Couriers     2026-07-06   2026-07-09              3 ON TIME
+      1002 Blue Line Logistics  2026-07-19   2026-07-22              3 ON TIME
+      1004 SwiftEx Couriers     2026-08-22   2026-08-24              2 ON TIME
+
+6 rows selected.
+
+SQL> 
+SQL> PROMPT ### Q19 | (e) Filtering on several conditions | List orders that are not yet paid (payment pending or missing) and not cancelled, oldest first, so staff can follow them up.
+### Q19 | (e) Filtering on several conditions | List orders that are not yet paid (payment pending or missing) and not cancelled, oldest first, so staff can follow them up.
+SQL> SELECT o.order_id, o.order_date, o.status,
+  2  	    c.first_name || ' ' || c.last_name AS customer_name, c.email,
+  3  	    o.total_amount, NVL(p.payment_status, 'NO PAYMENT') AS payment_status
+  4  FROM   orders o
+  5  JOIN   customer c	   ON c.customer_id	= o.customer_customer_id
+  6  LEFT   JOIN payment p ON p.orders_order_id = o.order_id
+  7  WHERE  o.status <> 'CANCELLED'
+  8  AND    (p.payment_status IS NULL OR p.payment_status = 'PENDING')
+  9  ORDER  BY o.order_date;
+
+  ORDER_ID ORDER_DATE STATUS          CUSTOMER_NAME    EMAIL                      TOTAL_AMOUNT PAYMENT_STATUS
+---------- ---------- --------------- ---------------- -------------------------- ------------ ---------------
+      1010 2026-11-22 SHIPPED         Zainab Raza      zainab.raza@example.com            4900 PENDING
+      1011 2026-12-05 CONFIRMED       Ayesha Khan      ayesha.khan@example.com            5500 PENDING
+      1012 2026-12-15 PENDING         Usman Tariq      usman.tariq@example.com            4400 NO PAYMENT
+
+3 rows selected.
+
+SQL> SPOOL OFF

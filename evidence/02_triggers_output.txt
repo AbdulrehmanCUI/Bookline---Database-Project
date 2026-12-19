@@ -1,0 +1,208 @@
+SQL> @02_triggers.sql
+SQL> -- ============================================================
+SQL> -- Online Bookstore and Order Processing System
+SQL> -- 02_triggers.sql : rules that a simple declarative constraint cannot enforce (Part V)
+SQL> -- Run as user BOOKSTORE after 01_tables.sql.
+SQL> -- ============================================================
+SQL> -- Error numbers used by the triggers
+SQL> --   -20001 / -20002  a book cannot be both an EBook and a PrintedBook (disjoint)
+SQL> --   -20003	   an order's delivery address must belong to the order's customer
+SQL> --   -20004	   not enough stock for an order item
+SQL> -- ============================================================
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- 1. Disjoint specialization of BOOK (from Member 3's script)
+SQL> --    A CHECK constraint cannot look at another table, so a trigger on each
+SQL> --    subclass table refuses an ISBN that is already in the other subclass.
+SQL> -- ------------------------------------------------------------
+SQL> CREATE OR REPLACE TRIGGER trg_ebook_disjoint
+  2  BEFORE INSERT OR UPDATE OF isbn ON ebook
+  3  FOR EACH ROW
+  4  DECLARE
+  5  	 v_count NUMBER;
+  6  BEGIN
+  7  	 SELECT COUNT(*) INTO v_count FROM printedbook WHERE isbn = :NEW.isbn;
+  8  	 IF v_count > 0 THEN
+  9  	     RAISE_APPLICATION_ERROR(-20001,
+ 10  		 'ISBN ' || :NEW.isbn || ' is already a PrintedBook; a book cannot be both (disjoint).');
+ 11  	 END IF;
+ 12  END;
+ 13  /
+
+Trigger created.
+
+SQL> 
+SQL> CREATE OR REPLACE TRIGGER trg_printedbook_disjoint
+  2  BEFORE INSERT OR UPDATE OF isbn ON printedbook
+  3  FOR EACH ROW
+  4  DECLARE
+  5  	 v_count NUMBER;
+  6  BEGIN
+  7  	 SELECT COUNT(*) INTO v_count FROM ebook WHERE isbn = :NEW.isbn;
+  8  	 IF v_count > 0 THEN
+  9  	     RAISE_APPLICATION_ERROR(-20002,
+ 10  		 'ISBN ' || :NEW.isbn || ' is already an EBook; a book cannot be both (disjoint).');
+ 11  	 END IF;
+ 12  END;
+ 13  /
+
+Trigger created.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- 2. Business rule 10: an order is delivered to an address that belongs
+SQL> --    to the same customer who placed the order (not to another customer
+SQL> --    and not to a publisher).
+SQL> -- ------------------------------------------------------------
+SQL> CREATE OR REPLACE TRIGGER trg_orders_address_owner
+  2  BEFORE INSERT OR UPDATE OF customer_customer_id, address_address_id ON orders
+  3  FOR EACH ROW
+  4  DECLARE
+  5  	 v_owner address.customer_customer_id%TYPE;
+  6  BEGIN
+  7  	 SELECT customer_customer_id INTO v_owner
+  8  	 FROM	address
+  9  	 WHERE	address_id = :NEW.address_address_id;
+ 10  
+ 11  	 IF v_owner IS NULL OR v_owner <> :NEW.customer_customer_id THEN
+ 12  	     RAISE_APPLICATION_ERROR(-20003,
+ 13  		 'Address ' || :NEW.address_address_id ||
+ 14  		 ' does not belong to customer ' || :NEW.customer_customer_id || '.');
+ 15  	 END IF;
+ 16  EXCEPTION
+ 17  	 WHEN NO_DATA_FOUND THEN
+ 18  	     NULL;   -- a missing address is reported by the foreign key ORDERS_ADDRESS_FK
+ 19  END;
+ 20  /
+
+Trigger created.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- 3. Order items: copy the purchase-time price and manage stock
+SQL> --    * If unit_price is not given, the current book price is copied in
+SQL> --      (business rule 14: later price changes do not alter past orders).
+SQL> --    * Printed / physical books lose stock when sold and get it back when an
+SQL> --      item is removed. A NULL stock_quantity means a digital book with
+SQL> --      unlimited copies, so it is not tracked.
+SQL> -- ------------------------------------------------------------
+SQL> CREATE OR REPLACE TRIGGER trg_order_item_stock
+  2  BEFORE INSERT OR UPDATE OF quantity OR DELETE ON order_item
+  3  FOR EACH ROW
+  4  DECLARE
+  5  	 v_stock book.stock_quantity%TYPE;
+  6  	 v_price book.price%TYPE;
+  7  	 v_need  NUMBER;
+  8  BEGIN
+  9  	 IF INSERTING OR UPDATING THEN
+ 10  	     SELECT stock_quantity, price INTO v_stock, v_price
+ 11  	     FROM   book
+ 12  	     WHERE  isbn = :NEW.book_isbn;
+ 13  
+ 14  	     IF INSERTING AND :NEW.unit_price IS NULL THEN
+ 15  		 :NEW.unit_price := v_price;
+ 16  	     END IF;
+ 17  
+ 18  	     v_need := :NEW.quantity - CASE WHEN UPDATING THEN :OLD.quantity ELSE 0 END;
+ 19  
+ 20  	     IF v_stock IS NOT NULL THEN
+ 21  		 IF v_need > v_stock THEN
+ 22  		     RAISE_APPLICATION_ERROR(-20004,
+ 23  			 'Not enough stock for ISBN ' || :NEW.book_isbn ||
+ 24  			 ': requested ' || v_need || ', available ' || v_stock || '.');
+ 25  		 END IF;
+ 26  		 UPDATE book SET stock_quantity = stock_quantity - v_need
+ 27  		 WHERE	isbn = :NEW.book_isbn;
+ 28  	     END IF;
+ 29  	 ELSE  -- DELETING: put the copies back on the shelf
+ 30  	     UPDATE book SET stock_quantity = stock_quantity + :OLD.quantity
+ 31  	     WHERE  isbn = :OLD.book_isbn
+ 32  	     AND    stock_quantity IS NOT NULL;
+ 33  	 END IF;
+ 34  EXCEPTION
+ 35  	 WHEN NO_DATA_FOUND THEN
+ 36  	     NULL;   -- a missing book is reported by the foreign key ORDER_ITEM_BOOK_FK
+ 37  END;
+ 38  /
+
+Trigger created.
+
+SQL> 
+SQL> -- ------------------------------------------------------------
+SQL> -- 4. Derived attribute: orders.total_amount = SUM(quantity * unit_price)
+SQL> --    The trigger keeps the stored total equal to its items after every
+SQL> --    INSERT, UPDATE or DELETE on order_item.
+SQL> --    When a whole order is deleted, its items are removed by ON DELETE CASCADE
+SQL> --    while ORDERS itself is changing (ORA-04091, mutating table). The order is
+SQL> --    disappearing anyway, so that one case is safely skipped.
+SQL> -- ------------------------------------------------------------
+SQL> CREATE OR REPLACE TRIGGER trg_order_item_total
+  2  AFTER INSERT OR UPDATE OR DELETE ON order_item
+  3  FOR EACH ROW
+  4  DECLARE
+  5  	 e_mutating EXCEPTION;
+  6  	 PRAGMA EXCEPTION_INIT(e_mutating, -4091);
+  7  BEGIN
+  8  	 IF INSERTING OR UPDATING THEN
+  9  	     UPDATE orders
+ 10  	     SET    total_amount = total_amount + (:NEW.quantity * :NEW.unit_price)
+ 11  	     WHERE  order_id = :NEW.orders_order_id;
+ 12  	 END IF;
+ 13  	 IF UPDATING OR DELETING THEN
+ 14  	     UPDATE orders
+ 15  	     SET    total_amount = total_amount - (:OLD.quantity * :OLD.unit_price)
+ 16  	     WHERE  order_id = :OLD.orders_order_id;
+ 17  	 END IF;
+ 18  EXCEPTION
+ 19  	 WHEN e_mutating THEN
+ 20  	     NULL;   -- the parent order is being deleted (cascade); nothing to maintain
+ 21  END;
+ 22  /
+
+Trigger created.
+
+SQL> 
+SQL> SELECT trigger_name, table_name, status FROM user_triggers ORDER BY table_name, trigger_name;
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+TABLE_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+TRG_EBOOK_DISJOINT
+EBOOK
+ENABLED
+
+TRG_ORDERS_ADDRESS_OWNER
+ORDERS
+ENABLED
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+TABLE_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+
+TRG_ORDER_ITEM_STOCK
+ORDER_ITEM
+ENABLED
+
+TRG_ORDER_ITEM_TOTAL
+ORDER_ITEM
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+TABLE_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+ENABLED
+
+TRG_PRINTEDBOOK_DISJOINT
+PRINTEDBOOK
+ENABLED
+
+
+SQL> SPOOL OFF

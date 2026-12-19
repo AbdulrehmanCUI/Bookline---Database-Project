@@ -1,0 +1,64 @@
+SQL> @07_validation.sql
+SQL> -- ============================================================
+SQL> -- Online Bookstore and Order Processing System
+SQL> -- 07_validation.sql : checks for rules that are validated rather than declared (Parts V and IX)
+SQL> -- Every check counts the rows that BREAK a rule, so each result must be 0.
+SQL> -- ============================================================
+SQL> SET PAGESIZE 100 LINESIZE 160 FEEDBACK OFF
+SQL> COLUMN rule_checked FORMAT A78
+SQL> 
+SQL> SELECT 'V1 Every employee has at least one role (total specialization)' AS rule_checked,
+  2  	    COUNT(*) AS violations
+  3  FROM   employee e
+  4  WHERE  NOT EXISTS (SELECT 1 FROM manager	     m WHERE m.employee_id = e.employee_id)
+  5  AND    NOT EXISTS (SELECT 1 FROM warehousestaff w WHERE w.employee_id = e.employee_id)
+  6  AND    NOT EXISTS (SELECT 1 FROM supportagent   s WHERE s.employee_id = e.employee_id)
+  7  UNION ALL
+  8  SELECT 'V2 No book is both an EBook and a PrintedBook (disjoint)',
+  9  	    COUNT(*)
+ 10  FROM   ebook e JOIN printedbook p ON p.isbn = e.isbn
+ 11  UNION ALL
+ 12  SELECT 'V3 Every book has at least one author',
+ 13  	    COUNT(*)
+ 14  FROM   book b
+ 15  WHERE  NOT EXISTS (SELECT 1 FROM book_author ba WHERE ba.book_isbn = b.isbn)
+ 16  UNION ALL
+ 17  SELECT 'V4 Every non-pending order has at least one order item',
+ 18  	    COUNT(*)
+ 19  FROM   orders o
+ 20  WHERE  o.status <> 'PENDING'
+ 21  AND    NOT EXISTS (SELECT 1 FROM order_item oi WHERE oi.orders_order_id = o.order_id)
+ 22  UNION ALL
+ 23  SELECT 'V5 orders.total_amount equals SUM(quantity * unit_price)',
+ 24  	    COUNT(*)
+ 25  FROM   orders o
+ 26  WHERE  o.total_amount <> (SELECT NVL(SUM(oi.quantity * oi.unit_price), 0)
+ 27  			       FROM   order_item oi WHERE oi.orders_order_id = o.order_id)
+ 28  UNION ALL
+ 29  SELECT 'V6 Every order is delivered to an address of its own customer',
+ 30  	    COUNT(*)
+ 31  FROM   orders o JOIN address a ON a.address_id = o.address_address_id
+ 32  WHERE  a.customer_customer_id IS NULL OR a.customer_customer_id <> o.customer_customer_id
+ 33  UNION ALL
+ 34  SELECT 'V7 Every address has exactly one owner (union U)',
+ 35  	    COUNT(*)
+ 36  FROM   address
+ 37  WHERE  NOT ((customer_customer_id IS NOT NULL AND publisher_publisher_id IS NULL)
+ 38  	      OR (customer_customer_id IS NULL	   AND publisher_publisher_id IS NOT NULL))
+ 39  UNION ALL
+ 40  SELECT 'V8 Every payment amount equals its order total',
+ 41  	    COUNT(*)
+ 42  FROM   payment p JOIN orders o ON o.order_id = p.orders_order_id
+ 43  WHERE  p.amount <> o.total_amount;
+
+RULE_CHECKED                                                                   VIOLATIONS
+------------------------------------------------------------------------------ ----------
+V1 Every employee has at least one role (total specialization)                          0
+V2 No book is both an EBook and a PrintedBook (disjoint)                                0
+V3 Every book has at least one author                                                   0
+V4 Every non-pending order has at least one order item                                  0
+V5 orders.total_amount equals SUM(quantity * unit_price)                                0
+V6 Every order is delivered to an address of its own customer                           0
+V7 Every address has exactly one owner (union U)                                        0
+V8 Every payment amount equals its order total                                          0
+SQL> SPOOL OFF
